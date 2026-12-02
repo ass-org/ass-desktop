@@ -1,0 +1,31 @@
+name: build-linux
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      # pull current project then orchestration project
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ass-org/ass
+          path: ass
+
+      - name: tree
+        run: ./ass/manage.py tree
+
+      - name: build
+        run: ./ass/manage.py build
+
+      - name: release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
+          files: dist/*.zip
