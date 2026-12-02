@@ -10,12 +10,16 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      # pull current project then orchestration project
-      - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
+      - name: checkout current project
+        uses: actions/checkout@v7
         with:
-          repository: ass-org/ass
+          path: ${{ github.event.repository.name }}
+
+      - name: checkout orchestrator project
+        uses: actions/checkout@v7
+        with:
           path: ass
+          repository: ass-org/ass
 
       - name: tree
         run: ./ass/manage.py tree
