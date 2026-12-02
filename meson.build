@@ -16,7 +16,7 @@ endif
 cc = meson.get_compiler('c')
 sdl3_dep = dependency('sdl3', required: true)
 
-project_inc = include_directories('app_metadata')
+project_inc = include_directories('meta')
 
 dev_args = []
 if get_option('debug')

@@ -2,23 +2,23 @@
 """
   ASS (Advanced Streaming Software) - Helper script
   This file is part of ASS.
- 
+
   ASS is free software: you can redistribute it and/or modify it under the terms of the Affero GNU
   General Public License as published by the Free Software Foundation, either version 3 of the
   License, or (at your option) any later version.
- 
+
   ASS is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
   the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the Affero GNU
   General Public License for more details.
- 
+
   You should have received a copy of the Affero GNU General Public License along with ASS.
   If not, see <https://www.gnu.org/licenses/>
- 
+
   Copyright 2026 ludolpif <ludolpif@gmail.com>
 """
 
 """
-Generates /app_metadata/version.h and /VERSION from git tags (e.g. v1.2.3) or fallback.
+Generates /meta/version.h and /VERSION from git tags (e.g. v1.2.3-rc1) or fallback.
 
 Outputs a minimal, rc.exe-friendly header containing ONLY simple defines:
   ASS_VERSION_MAJOR
@@ -37,14 +37,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+def parse_tag(tag: str) -> tuple[int, int, int, str, str]|None:
+    # Non-capturing group (?:...) isolates the hyphen from the captured pkg_rev
+    m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)(?:-((?:rc)?\d+))?$", tag.strip())
+    if not m:
+        return None
+
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    pkg_rev = m.group(4) or ""
+
+    # Reconstruct the clean version string with or without the suffix
+    ver_string = f"{major}.{minor}.{patch}"
+    if pkg_rev:
+        ver_string = f"{ver_string}-{pkg_rev}"
+
+    return major, minor, patch, pkg_rev, ver_string
+
 
 def get_git_info(repo_dir):
     # 1. Check CI environment variables (e.g. GITHUB_REF_NAME, CI_COMMIT_TAG)
     for env_var in ("CI_COMMIT_TAG", "GITHUB_REF_NAME", "ASS_GIT_TAG"):
-        val = os.environ.get(env_var, "")
-        m = re.match(r"^v?(\d+)\.(\d+)\.(\d+)$", val)
-        if m:
-            return int(m.group(1)), int(m.group(2)), int(m.group(3)), f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
+        res = parse_tag(os.environ.get(env_var, ""))
+        if res:
+            return res
 
     short_hash = "0000000"
     try:
@@ -60,10 +75,9 @@ def get_git_info(repo_dir):
         cmd_exact = ["git", "tag", "--points-at", "HEAD", "--sort=-v:refname", "v*"]
         out_exact = subprocess.check_output(cmd_exact, cwd=repo_dir, stderr=subprocess.DEVNULL, text=True).splitlines()
         for line in out_exact:
-            m_exact = re.match(r"^v?(\d+)\.(\d+)\.(\d+)$", line.strip())
-            if m_exact:
-                major, minor, patch = int(m_exact.group(1)), int(m_exact.group(2)), int(m_exact.group(3))
-                return major, minor, patch, f"{major}.{minor}.{patch}"
+            res = parse_tag(line)
+            if res:
+                return res
     except Exception:
         pass
 
@@ -73,22 +87,22 @@ def get_git_info(repo_dir):
         cmd_merged = ["git", "tag", "--merged", "HEAD", "--sort=-v:refname", "v*"]
         out_merged = subprocess.check_output(cmd_merged, cwd=repo_dir, stderr=subprocess.DEVNULL, text=True).splitlines()
         for line in out_merged:
-            m = re.match(r"^v?(\d+)\.(\d+)(?:\.(\d+))?", line.strip())
-            if m:
-                tag_major, tag_minor = int(m.group(1)), int(m.group(2))
+            res = parse_tag(line)
+            if res:
+                tag_major, tag_minor, _, _, _ = res
                 break
     except Exception:
         pass
 
-    return tag_major, tag_minor, 999, short_hash
+    return tag_major, tag_minor, 999, "", short_hash
 
 def main():
     script_dir = Path(__file__).resolve().parent
 
     repo_dir = script_dir.parent
-    major, minor, patch, ver_string = get_git_info(repo_dir)
+    major, minor, patch, pkg_ver, ver_string = get_git_info(repo_dir)
 
-    target_dir = repo_dir / "app_metadata"
+    target_dir = repo_dir / "meta"
     target_path = target_dir / "version.h"
     content = f"""#pragma once
 
