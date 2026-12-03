@@ -1,0 +1,97 @@
+name: build-macos
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      from_source:
+        description: "Build all dependencies from source instead of downloading prebuilts"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  BUILD_TYPE: Debug
+  VERBOSE: "1"
+  PROJECT: desktop
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: checkout ass-desktop
+        uses: actions/checkout@v7
+        with:
+          path: ass-desktop
+
+      - name: checkout ass
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/ass
+          path: ass
+
+      - name: set BUILD_TYPE to RelWithDebInfo
+        if: github.ref_type == 'tag'
+        run: echo "BUILD_TYPE=RelWithDebInfo" >> "$GITHUB_ENV"
+
+      - name: doctor
+        working-directory: ass
+        run: python3 ./manage.py doctor "$PROJECT" --profile=ci
+
+      - name: setup
+        working-directory: ass
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ inputs.from_source }}" = "true" ]; then EXTRA_ARGS="--from-source"; fi
+          python3 ./manage.py setup "$PROJECT" --profile=ci $EXTRA_ARGS
+
+      - name: tree
+        working-directory: ass
+        run: python3 ./manage.py tree "$PROJECT" --profile=ci
+
+      - name: configure
+        working-directory: ass
+        run: python3 ./manage.py configure "$PROJECT" --profile=ci
+
+      - name: make
+        working-directory: ass
+        run: python3 ./manage.py make "$PROJECT" --profile=ci
+
+      - name: test
+        working-directory: ass
+        run: python3 ./manage.py test "$PROJECT" --profile=ci --without-gpu
+
+      - name: codesign
+        working-directory: ass
+        run: python3 ./manage.py codesign "$PROJECT" --profile=ci
+
+      - name: install
+        working-directory: ass
+        run: python3 ./manage.py install "$PROJECT" --profile=ci --install-prefix=../install
+
+      - name: bundle
+        working-directory: ass
+        run: python3 ./manage.py bundle "$PROJECT" --profile=ci | grep "^ARTIFACT=" >> "$GITHUB_ENV"
+
+      - name: upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ass/artifacts/${{ env.ARTIFACT }}
+          retention-days: ${{ env.BUILD_TYPE == 'RelWithDebInfo' && 90 || 5 }}
+
+      - name: publish release / prerelease
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          FLAGS=""
+          if [[ "$TAG" == *-rc* ]]; then FLAGS="--prerelease"; fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes $FLAGS
+          gh release upload "$TAG" "ass/artifacts/${ARTIFACT}" --clobber

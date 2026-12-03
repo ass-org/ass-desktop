@@ -13,7 +13,7 @@
 # You should have received a copy of the Affero GNU General Public License along with ASS.
 # If not, see <https://www.gnu.org/licenses/>
 #
-# Copyright 2026 ludolpif <ludolpif@gmail.com>
+# Copyright 2026 ludolpif <ludolpif@ass-project.org> and ASS contributors.
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
