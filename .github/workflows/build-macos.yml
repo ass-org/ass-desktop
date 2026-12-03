@@ -24,10 +24,10 @@ jobs:
   build:
     runs-on: macos-26
     steps:
-      - name: checkout ass-desktop
+      - name: checkout ${{ github.event.repository.name }}
         uses: actions/checkout@v7
         with:
-          path: ass-desktop
+          path: ${{ github.event.repository.name }}
 
       - name: checkout ass
         uses: actions/checkout@v7

@@ -26,10 +26,10 @@ jobs:
     container:
       image: registry.gitlab.steamos.cloud/steamrt/steamrt4/sdk:latest
     steps:
-      - name: checkout ass-desktop
+      - name: checkout ${{ github.event.repository.name }}
         uses: actions/checkout@v7
         with:
-          path: ass-desktop
+          path: ${{ github.event.repository.name }}
 
       - name: checkout ass
         uses: actions/checkout@v7

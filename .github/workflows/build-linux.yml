@@ -24,16 +24,21 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - name: checkout ass-desktop
+      - name: checkout ${{ github.event.repository.name }}
         uses: actions/checkout@v7
         with:
-          path: ass-desktop
+          path: ${{ github.event.repository.name }}
 
       - name: checkout ass
         uses: actions/checkout@v7
         with:
           repository: ${{ github.repository_owner }}/ass
           path: ass
+
+      - name: Install distro packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y meson
 
       - name: set BUILD_TYPE to RelWithDebInfo
         if: github.ref_type == 'tag'
