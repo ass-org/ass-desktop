@@ -29,8 +29,16 @@ if host_machine.system() != 'linux'
   error('Meson build is supported exclusively on Linux.')
 endif
 
+fs = import('fs')
 sdl3_dep = dependency('sdl3', required: true)
-project_inc = include_directories('meta', '../ass-sdk/include')
+if fs.is_dir('../ass-sdk/include')
+  sdk_inc_path = '../ass-sdk/include'
+elif fs.is_dir('../installs/ass-sdk/include')
+  sdk_inc_path = '../installs/ass-sdk/include'
+else
+  sdk_inc_path = '../prebuilts/ass-sdk/include'
+endif
+project_inc = include_directories('meta', sdk_inc_path)
 
 dev_args = []
 if get_option('debug')
