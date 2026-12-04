@@ -38,7 +38,7 @@ jobs:
       - name: Install distro packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y meson
+          sudo apt-get install -y meson pkg-config
 
       - name: set BUILD_TYPE to RelWithDebInfo
         if: github.ref_type == 'tag'
