@@ -43,6 +43,7 @@ ass_exe = executable(
   include_directories: project_inc,
   c_args: ['-D_GNU_SOURCE'] + dev_args,
   dependencies: [sdl3_dep],
+  build_rpath: '$ORIGIN',
   install: true,
 )
 
