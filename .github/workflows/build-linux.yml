@@ -81,16 +81,14 @@ jobs:
 
       - name: bundle
         working-directory: ass
-        run: |
-          FMT_ARGS="--format dir"
-          if [ "${{ github.ref_type }}" = "tag" ]; then FMT_ARGS=""; fi
-          python3 ./manage.py bundle "$PROJECT" --profile=ci $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
+        run: python3 ./manage.py bundle "$PROJECT" --profile=ci | grep "^ARTIFACT=" >> "$GITHUB_ENV"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARTIFACT }}
           path: artifacts/${{ env.ARTIFACT }}
+          compression-level: 0
           retention-days: ${{ env.BUILD_TYPE == 'RelWithDebInfo' && 90 || 5 }}
 
       - name: publish release / prerelease
@@ -101,5 +99,5 @@ jobs:
           TAG="${GITHUB_REF_NAME}"
           FLAGS=""
           if [[ "$TAG" == *-rc* ]]; then FLAGS="--prerelease"; fi
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes $FLAGS
-          gh release upload "$TAG" "artifacts/${ARTIFACT}" --clobber
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create "$TAG" --repo "${{ github.repository }}" --title "$TAG" --generate-notes $FLAGS
+          gh release upload "$TAG" "artifacts/${ARTIFACT}" --repo "${{ github.repository }}" --clobber
