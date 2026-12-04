@@ -28,6 +28,7 @@ from manage_lib.build_helpers import (
     install_distro_project,
     make_native_project,
     resolve_dep_dir,
+    stage_ffmpeg_runtime,
     stage_sdl_runtime,
 )
 from manage_lib.utils import get_project_dirname, run_cmd
@@ -54,8 +55,9 @@ def do_configure(context, proj, proj_dir: Path) -> None:
 
 
 def _stage_desktop_runtime(context, dst_dir: Path) -> None:
-    """Stage runtime companions, shipped SDL3, assets, and distributable mods into dst_dir."""
+    """Stage runtime companions, shipped SDL3/FFmpeg, assets, and distributable mods into dst_dir."""
     stage_sdl_runtime(context, dst_dir)
+    stage_ffmpeg_runtime(context, dst_dir)
 
     # Stage companion binaries (ass-tx, ass-tx-ui) from installs/ass-tx, prebuilts/ass-tx, or tx build dir
     tx_dir = resolve_dep_dir(context, "tx")
