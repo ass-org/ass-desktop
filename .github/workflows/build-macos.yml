@@ -72,7 +72,7 @@ jobs:
 
       - name: install
         working-directory: ass
-        run: python3 ./manage.py install "$PROJECT" --profile=ci --install-prefix=../install
+        run: python3 ./manage.py install "$PROJECT" --profile=ci
 
       - name: bundle
         working-directory: ass
@@ -82,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARTIFACT }}
-          path: ass/artifacts/${{ env.ARTIFACT }}
+          path: artifacts/${{ env.ARTIFACT }}
           retention-days: ${{ env.BUILD_TYPE == 'RelWithDebInfo' && 90 || 5 }}
 
       - name: publish release / prerelease
@@ -94,4 +94,4 @@ jobs:
           FLAGS=""
           if [[ "$TAG" == *-rc* ]]; then FLAGS="--prerelease"; fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes $FLAGS
-          gh release upload "$TAG" "ass/artifacts/${ARTIFACT}" --clobber
+          gh release upload "$TAG" "artifacts/${ARTIFACT}" --clobber

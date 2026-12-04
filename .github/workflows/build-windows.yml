@@ -44,17 +44,17 @@ jobs:
         uses: microsoft/setup-msbuild@v3
 
       - name: Add Windows SDK dxc.exe to PATH
-	shell: pwsh
-	run: |
-	  $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
-	  $sdkBin = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\$arch" |
-		    Sort-Object Name -Descending |
-		    Select-Object -First 1
-	  if ($sdkBin) {
-	    Add-Content -Path $env:GITHUB_PATH -Value $sdkBin.FullName
-	  } else {
-	    Write-Error "Windows SDK $arch bin folder not found."
-	  }
+        shell: bash
+        run: |
+          ARCH="x64"
+          if [ "${PROCESSOR_ARCHITECTURE:-}" = "ARM64" ]; then ARCH="arm64"; fi
+          SDK_BIN=$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/10."*"/$ARCH" 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$SDK_BIN" ]; then
+            cygpath -w "$SDK_BIN" >> "$GITHUB_PATH"
+          else
+            echo "::error::Windows SDK $ARCH bin folder not found."
+            exit 1
+          fi
 
       - name: doctor
         working-directory: ass
@@ -97,7 +97,7 @@ jobs:
       - name: install
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py install "$PROJECT" --profile=ci --install-prefix=../install
+        run: python3 ./manage.py install "$PROJECT" --profile=ci
 
       - name: bundle
         working-directory: ass
@@ -108,7 +108,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ env.ARTIFACT }}
-          path: ass/artifacts/${{ env.ARTIFACT }}
+          path: artifacts/${{ env.ARTIFACT }}
           retention-days: ${{ env.BUILD_TYPE == 'RelWithDebInfo' && 90 || 5 }}
 
       - name: publish release / prerelease
@@ -121,4 +121,4 @@ jobs:
           FLAGS=""
           if [[ "$TAG" == *-rc* ]]; then FLAGS="--prerelease"; fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes $FLAGS
-          gh release upload "$TAG" "ass/artifacts/${ARTIFACT}" --clobber
+          gh release upload "$TAG" "artifacts/${ARTIFACT}" --clobber
