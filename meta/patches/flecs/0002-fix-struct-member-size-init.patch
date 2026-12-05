@@ -1,0 +1,10 @@
+--- a/distr/flecs.c
++++ b/distr/flecs.c
+@@ -92282,6 +92282,7 @@
+         ecs_vec_init_if_t(&s->members, ecs_member_t);
+         ecs_member_t *elem = ecs_vec_append_t(NULL, &s->members, ecs_member_t);
+         elem->name = NULL;
++        elem->size = 0; /* https://github.com/SanderMertens/flecs/issues/2391 */
+         flecs_set_struct_member(elem, member_entity, &m, unit);
+         count ++;
+     }

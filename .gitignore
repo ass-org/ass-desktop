@@ -1,11 +1,10 @@
 /build-lin/
-/build-mac/build/
+/build-mac/
 /build-steamrt4/
-/build-win/bin/
-/build-win/obj/
-/build-win/.vs/
+/build-win/
 /downloads/
 /external/
+/third_party/
 /meta/version.h
 /VERSION
 __pycache__

@@ -1,0 +1,34 @@
+--- a/distr/flecs.h
++++ b/distr/flecs.h
+@@ -1,5 +1,5 @@
+ // Comment out this line when using as DLL
+-#define flecs_STATIC
++// #define flecs_STATIC
+ 
+ #ifndef FLECS_H
+ #define FLECS_H
+@@ -212,7 +212,23 @@
+  *
+  * which outputs the full list of addons Flecs was compiled with.
+  */
+-// #define FLECS_CUSTOM_BUILD
++#define FLECS_CUSTOM_BUILD
++#define FLECS_SYSTEM
++#define FLECS_PIPELINE
++#define FLECS_META
++#define FLECS_REST
++#define FLECS_STATS
++#define FLECS_PREFAB
++#define FLECS_UNITS
++#define FLECS_METRICS
++#define FLECS_ALERTS
++#define FLECS_SCRIPT
++#define FLECS_SCRIPT_ASYNC
++#define FLECS_SCRIPT_INPUT
++#define FLECS_SCRIPT_SHELL
++#define FLECS_ENTITY_RANGES
++#define FLECS_CONSTRAINT_TRAITS
++#define FLECS_LOG
+ 
+ #ifndef FLECS_CUSTOM_BUILD
+ #define FLECS_ALERTS         /**< Monitor conditions for errors. */

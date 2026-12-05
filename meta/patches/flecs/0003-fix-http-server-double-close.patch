@@ -1,0 +1,17 @@
+--- a/distr/flecs.c
++++ b/distr/flecs.c
+@@ -47005,9 +47005,11 @@
+ 
+ done:
+     ecs_os_mutex_lock(srv->lock);
+-    if (http_socket_is_valid(sock) && errno != EBADF) {
+-        http_close(&sock);
+-        srv->sock = sock;
++    /* LOCAL FIX (ass, SanderMertens/flecs#2400): check srv->sock instead of the
++     * stale local `sock` to avoid double-closing the socket when
++     * ecs_http_server_stop() has already closed srv->sock (0xC0000008 on Windows). */
++    if (http_socket_is_valid(srv->sock) && errno != EBADF) {
++        http_close(&srv->sock);
+     }
+ 
+     ecs_os_mutex_unlock(srv->lock);
