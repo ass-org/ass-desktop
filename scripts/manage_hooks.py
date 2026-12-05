@@ -87,7 +87,7 @@ def _stage_desktop_runtime(context, proj_dir: Path, dst_dir: Path, *, include_de
     stage_sdl_runtime(context, dst_dir)
     stage_ffmpeg_runtime(context, dst_dir)
     stage_shadercross_runtime(context, dst_dir)
-    stage_data_tree(proj_dir / "data", dst_dir, create_portable_marker=True)
+    stage_data_tree(proj_dir / "data", dst_dir, create_portable_marker=(context.options.dist == "portable"))
     compile_locales(proj_dir / "data" / "locale", dst_dir / "data" / "locale")
 
     # Stage companion binaries (ass-tx, ass-tx-ui) from installs/ass-tx, prebuilts/ass-tx, or tx build dir

@@ -59,10 +59,10 @@ jobs:
       - name: doctor
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py doctor "$PROJECT" --profile=ci
+        run: python3 ./manage.py doctor "$PROJECT" --dist=portable
 
       - name: cache third-party & externals
-        uses: actions/cache@v6
+        uses: actions/cache@v4
         with:
           path: |
             ass-desktop/downloads
@@ -76,32 +76,32 @@ jobs:
         run: |
           EXTRA_ARGS=""
           if [ "${{ inputs.from_source }}" = "true" ]; then EXTRA_ARGS="--from-source"; fi
-          python3 ./manage.py setup "$PROJECT" --profile=ci $EXTRA_ARGS
+          python3 ./manage.py setup "$PROJECT" --dist=portable $EXTRA_ARGS
 
       - name: tree
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py tree "$PROJECT" --profile=ci
+        run: python3 ./manage.py tree "$PROJECT" --dist=portable
 
       - name: build
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py build "$PROJECT" --profile=ci
+        run: python3 ./manage.py build "$PROJECT" --dist=portable
 
       - name: test
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py test "$PROJECT" --profile=ci --without-gpu
+        run: python3 ./manage.py test "$PROJECT" --dist=portable --without-gpu
 
       - name: codesign
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py codesign "$PROJECT" --profile=ci
+        run: python3 ./manage.py codesign "$PROJECT" --dist=portable
 
       - name: install
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py install "$PROJECT" --profile=ci
+        run: python3 ./manage.py install "$PROJECT" --dist=portable
 
       - name: bundle
         working-directory: ass
@@ -109,7 +109,7 @@ jobs:
         run: |
           FMT_ARGS="--format dir"
           if [ "${{ github.ref_type }}" = "tag" ]; then FMT_ARGS=""; fi
-          python3 ./manage.py bundle "$PROJECT" --profile=ci $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
+          python3 ./manage.py bundle "$PROJECT" --dist=portable $FMT_ARGS | grep "^ARTIFACT=" >> "$GITHUB_ENV"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
