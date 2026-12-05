@@ -1,5 +1,5 @@
 /*
- * ASS (Advanced Streaming Software) - Thin Application Bootstrap
+ * ASS (Advanced Streaming Software) - Thin Application Bootstrap (minimal demonstrator)
  * This file is part of ASS.
  *
  * ASS is free software: you can redistribute it and/or modify it under the terms of the Affero GNU
@@ -25,16 +25,88 @@
 #include "ass_sdk.h"
 #include "version.h"
 
+static const char* host_arch_dir(void)
+{
+#if defined(__aarch64__) || defined(_M_ARM64)
+    return "arm64";
+#elif defined(__arm__) || defined(_M_ARM)
+    return "arm";
+#elif defined(__i386__) || defined(_M_IX86)
+    return "x86";
+#else
+    return "x64";
+#endif
+}
+
+static bool test_load_mod(const char* base_dir, const char* explicit_mod_path, bool require_mod)
+{
+    char mod_path[1024];
+    char mod_dir[1024];
+
+    if (explicit_mod_path && explicit_mod_path[0]) {
+        SDL_strlcpy(mod_path, explicit_mod_path, sizeof(mod_path));
+        SDL_strlcpy(mod_dir, base_dir ? base_dir : ".", sizeof(mod_dir));
+    } else {
+        const char* base = (base_dir && base_dir[0]) ? base_dir : "./";
+#if defined(_WIN32)
+        const char* lib_name = "mod_skel_source.dll";
+#elif defined(__APPLE__)
+        const char* lib_name = "libmod_skel_source.dylib";
+#else
+        const char* lib_name = "libmod_skel_source.so";
+#endif
+        SDL_snprintf(mod_dir, sizeof(mod_dir), "%sdata/mods/ass-mod-skel-source", base);
+        SDL_snprintf(mod_path, sizeof(mod_path), "%s/%s/%s", mod_dir, host_arch_dir(), lib_name);
+    }
+
+    if (!SDL_GetPathInfo(mod_path, NULL)) {
+        if (require_mod) {
+            app_error("[self-test] Required mod not found: %s", mod_path);
+            return false;
+        }
+        app_info("[self-test] Optional mod not staged (%s); skipping mod call", mod_path);
+        return true;
+    }
+
+    SDL_SharedObject* handle = SDL_LoadObject(mod_path);
+    if (!handle) {
+        app_error("[self-test] SDL_LoadObject failed for %s: %s", mod_path, SDL_GetError());
+        return false;
+    }
+
+    ass_mod_init_fn init_fn = (ass_mod_init_fn)SDL_LoadFunction(handle, "ass_mod_init");
+    ass_mod_shutdown_fn shutdown_fn = (ass_mod_shutdown_fn)SDL_LoadFunction(handle, "ass_mod_shutdown");
+    if (!init_fn || !shutdown_fn) {
+        app_error("[self-test] Mod missing ass_mod_init/ass_mod_shutdown: %s", SDL_GetError());
+        SDL_UnloadObject(handle);
+        return false;
+    }
+
+    uint32_t rc = init_fn(NULL, 0, mod_dir);
+    shutdown_fn(NULL);
+    SDL_UnloadObject(handle);
+
+    if (rc != ASS_MOD_SUCCESS) {
+        app_error("[self-test] ass_mod_init returned failure (%u)", rc);
+        return false;
+    }
+    app_info("[self-test] Mod loaded and executed cleanly: %s", mod_path);
+    return true;
+}
+
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 {
     bool without_gpu = false;
     bool self_test = false;
+    bool require_mod = false;
+    const char* test_mod_path = NULL;
 
     SDL_SetAppMetadata(ASS_APP_NAME, ASS_VERSION_STRING, ASS_APP_IDENTIFIER);
     SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, ASS_APP_CREATOR);
     SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_COPYRIGHT_STRING, ASS_APP_COPYRIGHT);
     SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_URL_STRING, ASS_APP_URL);
     SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, ASS_APP_TYPE);
+    ass_log_set_priority(SDL_LOG_PRIORITY_INFO);
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--version") == 0) {
@@ -47,11 +119,31 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         if (strcmp(argv[i], "--self-test") == 0) {
             self_test = true;
         }
+        if (strcmp(argv[i], "--require-mod") == 0) {
+            require_mod = true;
+        }
+        if (strcmp(argv[i], "--test-mod") == 0 && i + 1 < argc) {
+            test_mod_path = argv[++i];
+        }
     }
 
     if (without_gpu || self_test) {
         if (self_test) {
-            printf("ass self-test OK (%s)\n", ASS_VERSION_STRING);
+            int sdl_ver = SDL_GetVersion();
+            const char* base = SDL_GetBasePath();
+            app_info("%s (SDL %d.%d.%d)",
+                     _("Starting ASS self-test"),
+                     SDL_VERSIONNUM_MAJOR(sdl_ver),
+                     SDL_VERSIONNUM_MINOR(sdl_ver),
+                     SDL_VERSIONNUM_MICRO(sdl_ver));
+            if (!test_load_mod(base, test_mod_path, require_mod)) {
+                return SDL_APP_FAILURE;
+            }
+            printf("ass self-test OK (%s, SDL %d.%d.%d)\n",
+                   ASS_VERSION_STRING,
+                   SDL_VERSIONNUM_MAJOR(sdl_ver),
+                   SDL_VERSIONNUM_MINOR(sdl_ver),
+                   SDL_VERSIONNUM_MICRO(sdl_ver));
         }
         *appstate = NULL;
         return SDL_APP_SUCCESS;

@@ -45,11 +45,35 @@ if get_option('debug')
   dev_args += ['-DASS_DEV_BUILD=1']
 endif
 
+ass_engine_lib = shared_library(
+  'ass-engine',
+  ['src/engine/engine_core.c'],
+  include_directories: project_inc,
+  c_args: ['-D_GNU_SOURCE', '-DASS_ENGINE_BUILD=1'] + dev_args,
+  dependencies: [sdl3_dep],
+  gnu_symbol_visibility: 'hidden',
+  build_rpath: '$ORIGIN',
+  install: true,
+)
+
+ass_ui_lib = shared_library(
+  'ass-ui',
+  ['src/ui/i18n.c'],
+  include_directories: project_inc,
+  c_args: ['-D_GNU_SOURCE', '-DASS_UI_BUILD=1'] + dev_args,
+  link_with: [ass_engine_lib],
+  dependencies: [sdl3_dep],
+  gnu_symbol_visibility: 'hidden',
+  build_rpath: '$ORIGIN',
+  install: true,
+)
+
 ass_exe = executable(
   'ass',
   ['src/app/main.c'],
   include_directories: project_inc,
   c_args: ['-D_GNU_SOURCE'] + dev_args,
+  link_with: [ass_engine_lib, ass_ui_lib],
   dependencies: [sdl3_dep],
   build_rpath: '$ORIGIN',
   install: true,

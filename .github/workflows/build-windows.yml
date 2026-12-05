@@ -74,15 +74,10 @@ jobs:
         shell: bash
         run: python3 ./manage.py tree "$PROJECT" --profile=ci
 
-      - name: configure
+      - name: build
         working-directory: ass
         shell: bash
-        run: python3 ./manage.py configure "$PROJECT" --profile=ci
-
-      - name: make
-        working-directory: ass
-        shell: bash
-        run: python3 ./manage.py make "$PROJECT" --profile=ci
+        run: python3 ./manage.py build "$PROJECT" --profile=ci
 
       - name: test
         working-directory: ass

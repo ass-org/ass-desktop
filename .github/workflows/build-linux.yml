@@ -38,7 +38,7 @@ jobs:
       - name: Install distro packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y meson pkg-config
+          sudo apt-get install -y meson pkg-config libva2 libva-drm2
 
       - name: set BUILD_TYPE to RelWithDebInfo
         if: github.ref_type == 'tag'
@@ -59,13 +59,9 @@ jobs:
         working-directory: ass
         run: python3 ./manage.py tree "$PROJECT" --profile=ci
 
-      - name: configure
+      - name: build
         working-directory: ass
-        run: python3 ./manage.py configure "$PROJECT" --profile=ci
-
-      - name: make
-        working-directory: ass
-        run: python3 ./manage.py make "$PROJECT" --profile=ci
+        run: python3 ./manage.py build "$PROJECT" --profile=ci
 
       - name: test
         working-directory: ass

@@ -18,6 +18,14 @@ import logging
 import shutil
 from pathlib import Path
 
+from manage_lib.ass_runtime import (
+    audit_steamrt_bundle,
+    prepare_ass_targets,
+    stage_data_tree,
+    stage_ffmpeg_runtime,
+    stage_sdl_runtime,
+    stage_shadercross_runtime,
+)
 from manage_lib.build_helpers import (
     build_output_dir,
     configure_native_project,
@@ -25,24 +33,44 @@ from manage_lib.build_helpers import (
     doctor_native_project,
     find_built_artifact,
     get_project_install_dir,
+    host_arch_subdir,
     install_distro_project,
     make_native_project,
     resolve_dep_dir,
-    stage_ffmpeg_runtime,
-    stage_sdl_runtime,
 )
+from manage_lib.l10n import compile_locales
 from manage_lib.utils import get_project_dirname, run_cmd
 
 logger = logging.getLogger(__name__)
 
 TARGETS = [
     {
+        "name": "ass-engine",
+        "kind": "shared_lib",
+        "sources": ["src/engine/engine_core.c"],
+        "include_dirs": ["meta", "../ass-sdk/include"],
+        "defines": ["ASS_ENGINE_BUILD=1"],
+        "frameworks": ["SDL3"],
+        "visibility_hidden": True,
+    },
+    {
+        "name": "ass-ui",
+        "kind": "shared_lib",
+        "sources": ["src/ui/i18n.c"],
+        "include_dirs": ["meta", "../ass-sdk/include"],
+        "defines": ["ASS_UI_BUILD=1"],
+        "frameworks": ["SDL3"],
+        "depends_on": ["ass-engine"],
+        "visibility_hidden": True,
+    },
+    {
         "name": "ass",
         "kind": "exe",
         "sources": ["src/app/main.c"],
         "include_dirs": ["meta", "../ass-sdk/include"],
         "frameworks": ["SDL3"],
-    }
+        "depends_on": ["ass-engine", "ass-ui"],
+    },
 ]
 
 
@@ -51,13 +79,16 @@ def do_doctor(context, proj, proj_dir: Path) -> None:
 
 
 def do_configure(context, proj, proj_dir: Path) -> None:
-    configure_native_project(context, proj, proj_dir, TARGETS)
+    configure_native_project(context, proj, proj_dir, TARGETS, target_enricher=prepare_ass_targets)
 
 
-def _stage_desktop_runtime(context, dst_dir: Path) -> None:
-    """Stage runtime companions, shipped SDL3/FFmpeg, assets, and distributable mods into dst_dir."""
+def _stage_desktop_runtime(context, proj_dir: Path, dst_dir: Path, *, include_dev_mods: bool = False) -> None:
+    """Stage runtime companions, shipped SDL3/FFmpeg/shadercross, data, assets, and mods into dst_dir."""
     stage_sdl_runtime(context, dst_dir)
     stage_ffmpeg_runtime(context, dst_dir)
+    stage_shadercross_runtime(context, dst_dir)
+    stage_data_tree(proj_dir / "data", dst_dir, create_portable_marker=True)
+    compile_locales(proj_dir / "data" / "locale", dst_dir / "data" / "locale")
 
     # Stage companion binaries (ass-tx, ass-tx-ui) from installs/ass-tx, prebuilts/ass-tx, or tx build dir
     tx_dir = resolve_dep_dir(context, "tx")
@@ -84,26 +115,34 @@ def _stage_desktop_runtime(context, dst_dir: Path) -> None:
                     shutil.rmtree(dst_sub)
                 shutil.copytree(src_sub, dst_sub)
 
-    # Stage distributable mods (skipping distributable=false mods such as mod-skel-source)
+    # Stage mods (skipping distributable=false mods in release installs, optionally staging them in dev builds)
+    arch = host_arch_subdir(context)
     for mod_name, mod_proj in context.manifest.projects.items():
         if mod_proj.type != "mod":
             continue
-        if not mod_proj.distributable:
+        if not mod_proj.distributable and not include_dev_mods:
             logger.info(f"[desktop] Skipping non-distributable mod '{mod_name}'")
             continue
         mod_src = resolve_dep_dir(context, mod_name)
-        if mod_src and mod_src.is_dir():
-            mod_dst = dst_dir / "data" / "mods" / get_project_dirname(mod_name)
+        mod_dst = dst_dir / "data" / "mods" / get_project_dirname(mod_name)
+        if mod_src and mod_src.is_dir() and (mod_src / arch).is_dir():
             if mod_dst.exists():
                 shutil.rmtree(mod_dst)
             shutil.copytree(mod_src, mod_dst, symlinks=True)
-            logger.info(f"[desktop] Staged distributable mod '{mod_name}' -> {mod_dst}")
+            logger.info(f"[desktop] Staged mod '{mod_name}' -> {mod_dst}")
+        elif include_dev_mods:
+            mod_ws = context.paths.workspace_dir / get_project_dirname(mod_name)
+            if mod_ws.is_dir():
+                built = find_built_artifact(context, mod_ws, mod_name.replace("-", "_"), kind="shared_lib")
+                if built.is_file():
+                    copy_file_to(built, mod_dst / arch)
+                    logger.info(f"[desktop] Staged dev mod '{mod_name}' -> {mod_dst / arch}")
 
 
 def do_make(context, proj, proj_dir: Path) -> None:
     make_native_project(context, proj, proj_dir)
     # Post-build staging into build dir so the app can be launched directly during edit-run cycles
-    _stage_desktop_runtime(context, build_output_dir(context, proj_dir))
+    _stage_desktop_runtime(context, proj_dir, build_output_dir(context, proj_dir), include_dev_mods=True)
 
 
 def do_test(context, proj, proj_dir: Path) -> None:
@@ -121,7 +160,13 @@ def do_install(context, proj, proj_dir: Path) -> None:
     inst_dir = get_project_install_dir(context, proj.name)
     inst_dir.mkdir(parents=True, exist_ok=True)
 
-    # Install main 'ass' binary
+    # Install main 'ass' binary and internal shared libraries (libass-engine, libass-ui)
     ass_bin = find_built_artifact(context, proj_dir, "ass", kind="exe")
     copy_file_to(ass_bin, inst_dir)
-    _stage_desktop_runtime(context, inst_dir)
+    for lib_name in ("ass-engine", "ass-ui"):
+        lib_src = find_built_artifact(context, proj_dir, lib_name, kind="shared_lib")
+        if lib_src.is_file():
+            copy_file_to(lib_src, inst_dir)
+    _stage_desktop_runtime(context, proj_dir, inst_dir, include_dev_mods=False)
+    if context.host.sys_platform == "steamrt":
+        audit_steamrt_bundle(inst_dir)
