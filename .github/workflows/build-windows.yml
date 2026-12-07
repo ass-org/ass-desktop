@@ -61,13 +61,13 @@ jobs:
         shell: bash
         run: python3 ./manage.py doctor "$PROJECT" --dist=portable
 
-      - name: cache third-party & externals
-        uses: actions/cache@v4
+      - name: cache third-party and externals
+        uses: actions/cache@v6
         with:
           path: |
-            ass-desktop/downloads
+            ass-desktop/download
             ass-desktop/third_party
-            prebuilts/external
+            prebuilt/external
           key: ${{ runner.os }}-tp-ext-${{ hashFiles('ass-desktop/meta/third_party.toml', 'ass-desktop/meta/patches/**', 'ass-desktop/scripts/gen_imgui_fsdlgpu3.py', 'ass/meta/externals.toml') }}
 
       - name: setup
