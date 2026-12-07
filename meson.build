@@ -33,10 +33,10 @@ fs = import('fs')
 sdl3_dep = dependency('sdl3', required: true)
 if fs.is_dir('../ass-sdk/include')
   sdk_inc_path = '../ass-sdk/include'
-elif fs.is_dir('../installs/ass-sdk/include')
-  sdk_inc_path = '../installs/ass-sdk/include'
+elif fs.is_dir('../install/ass-sdk/include')
+  sdk_inc_path = '../install/ass-sdk/include'
 else
-  sdk_inc_path = '../prebuilts/ass-sdk/include'
+  sdk_inc_path = '../prebuilt/ass-sdk/include'
 endif
 project_inc = include_directories('meta', sdk_inc_path)
 
