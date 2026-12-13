@@ -37,7 +37,7 @@ from manage_lib.builders.build_helpers import (
     resolve_dep_dir,
 )
 from manage_lib.ass.l10n import compile_locales
-from manage_lib.ass.shaders import compile_shader_tree
+from manage_lib.ass.shaders import compile_shader_tree, ensure_build_shader_compiler
 from manage_lib.core.utils import get_project_dirname, run_cmd
 
 logger = logging.getLogger(__name__)
@@ -71,6 +71,10 @@ TARGETS = [
         "depends_on": ["ass-engine", "ass-ui"],
     },
 ]
+
+
+def do_setup(context, proj, proj_dir: Path) -> None:
+    ensure_build_shader_compiler(context)
 
 
 def do_doctor(context, proj, proj_dir: Path) -> None:
