@@ -1,0 +1,8 @@
+# French translations for ASS hello-world.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+
+msgid "Hello ASS"
+msgstr "Bonjour ASS"

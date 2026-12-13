@@ -1,9 +1,10 @@
 # ASS Desktop - Managed third-party source dependencies
-# Fetched, SHA-256 verified, extracted, and patched by `manage.py setup` (including --profile=distro
+# Fetched, SHA-256 verified, extracted, and patched by `manage.py setup` (including --dist=distro
 # and --repos-only so sourceballs are 100% self-contained for offline builds).
 
 [flecs]
 version = "4.2.0"
+license = "MIT"
 project_home = "https://github.com/SanderMertens/flecs"
 download_url = "https://ass-project.org/mirror/libs/flecs-4.2.0.tar.gz"
 sha256 = "4107b0a36aa25f80ddcd6f939451ccfe1bacafcccdd2695840a4a8c413d05b40"
@@ -20,6 +21,7 @@ patches = [
 
 [imgui]
 version = "1.93.1-docking"
+license = "MIT"
 project_home = "https://github.com/ocornut/imgui"
 download_url = "https://ass-project.org/mirror/libs/imgui-1.93.1-docking.tar.gz"
 sha256 = "055a0b9023905e7ad9c0852706a7b19ca4cc8a34e56f4b25732edb9d8efda961"
@@ -46,6 +48,7 @@ post_script = "scripts/gen_imgui_fsdlgpu3.py"
 
 [dear_bindings]
 version = "0.29"
+license = "MIT"
 project_home = "https://github.com/dearimgui/dear_bindings"
 download_url = "https://ass-project.org/mirror/libs/DearBindings_v0.29_ImGui_v1.93.1-docking.zip"
 sha256 = "0daed86aa2f7cedda90e034682a8e1a9c157857147dbba52ade13ae660118409"
@@ -56,6 +59,7 @@ extract = [
 
 [miniz]
 version = "3.1.2"
+license = "MIT"
 project_home = "https://github.com/richgel999/miniz"
 download_url = "https://ass-project.org/mirror/libs/miniz-3.1.2.zip"
 sha256 = "f0446d863f9c19926ad9483c523fdc42e42b8d4a6a431d27e09d49c79a140d9a"
@@ -67,6 +71,7 @@ extract = [
 
 [dmon]
 version = "98364a4d"
+license = "BSD-2-Clause"
 project_home = "https://github.com/septag/dmon"
 download_url = "https://ass-project.org/mirror/libs/dmon-98364a4d.tar.gz"
 sha256 = "9e23fda90b9364942be19f1dd7481ea5cb13cef9658ddaed625d5826342d65cf"
@@ -77,6 +82,7 @@ extract = [
 
 [renderdoc]
 version = "1.47"
+license = "MIT"
 project_home = "https://github.com/baldurk/renderdoc"
 download_url = "https://ass-project.org/mirror/libs/renderdoc_app-1.47.h"
 sha256 = "b7005e7dc34c3635046868bbd76d81b9b055aede0f56daa0bd39fedee0639ffb"
@@ -84,6 +90,7 @@ filename = "renderdoc_app.h"
 
 [utest]
 version = "fc4715da"
+license = "Unlicense"
 project_home = "https://github.com/sheredom/utest.h"
 download_url = "https://ass-project.org/mirror/libs/utest-fc4715da.tar.gz"
 sha256 = "e70187cd4e407be56e1f7f990ee6403507b4446f130b7568e969ba8ea54b2f01"

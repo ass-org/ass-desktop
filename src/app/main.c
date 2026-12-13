@@ -25,19 +25,6 @@
 #include "ass_sdk.h"
 #include "version.h"
 
-static const char* host_arch_dir(void)
-{
-#if defined(__aarch64__) || defined(_M_ARM64)
-    return "arm64";
-#elif defined(__arm__) || defined(_M_ARM)
-    return "arm";
-#elif defined(__i386__) || defined(_M_IX86)
-    return "x86";
-#else
-    return "x64";
-#endif
-}
-
 static bool test_load_mod(const char* base_dir, const char* explicit_mod_path, bool require_mod)
 {
     char mod_path[1024];
@@ -56,7 +43,7 @@ static bool test_load_mod(const char* base_dir, const char* explicit_mod_path, b
         const char* lib_name = "libmod_skel_source.so";
 #endif
         SDL_snprintf(mod_dir, sizeof(mod_dir), "%sdata/mods/ass-mod-skel-source", base);
-        SDL_snprintf(mod_path, sizeof(mod_path), "%s/%s/%s", mod_dir, host_arch_dir(), lib_name);
+        SDL_snprintf(mod_path, sizeof(mod_path), "%s/%s", mod_dir, lib_name);
     }
 
     if (!SDL_GetPathInfo(mod_path, NULL)) {

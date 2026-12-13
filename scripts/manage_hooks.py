@@ -18,28 +18,27 @@ import logging
 import shutil
 from pathlib import Path
 
-from manage_lib.ass_runtime import (
+from manage_lib.ass.ass_runtime import (
     audit_steamrt_bundle,
     prepare_ass_targets,
     stage_data_tree,
     stage_ffmpeg_runtime,
     stage_sdl_runtime,
-    stage_shadercross_runtime,
 )
-from manage_lib.build_helpers import (
+from manage_lib.builders.build_helpers import (
     build_output_dir,
     configure_native_project,
     copy_file_to,
     doctor_native_project,
     find_built_artifact,
     get_project_install_dir,
-    host_arch_subdir,
     install_distro_project,
     make_native_project,
     resolve_dep_dir,
 )
-from manage_lib.l10n import compile_locales
-from manage_lib.utils import get_project_dirname, run_cmd
+from manage_lib.ass.l10n import compile_locales
+from manage_lib.ass.shaders import compile_shader_tree
+from manage_lib.core.utils import get_project_dirname, run_cmd
 
 logger = logging.getLogger(__name__)
 
@@ -82,13 +81,28 @@ def do_configure(context, proj, proj_dir: Path) -> None:
     configure_native_project(context, proj, proj_dir, TARGETS, target_enricher=prepare_ass_targets)
 
 
-def _stage_desktop_runtime(context, proj_dir: Path, dst_dir: Path, *, include_dev_mods: bool = False) -> None:
-    """Stage runtime companions, shipped SDL3/FFmpeg/shadercross, data, assets, and mods into dst_dir."""
+def _stage_desktop_runtime(
+    context,
+    proj_dir: Path,
+    dst_dir: Path,
+    *,
+    include_dev_mods: bool = False,
+    compile_shaders: bool = False,
+) -> None:
+    """Stage runtime companions, shipped SDL3/FFmpeg, data, assets, and mods into dst_dir."""
     stage_sdl_runtime(context, dst_dir)
     stage_ffmpeg_runtime(context, dst_dir)
-    stage_shadercross_runtime(context, dst_dir)
     stage_data_tree(proj_dir / "data", dst_dir, create_portable_marker=(context.options.dist == "portable"))
-    compile_locales(proj_dir / "data" / "locale", dst_dir / "data" / "locale")
+    build_out = build_output_dir(context, proj_dir)
+    shaders_inc = proj_dir / "data" / "shaders"
+    if compile_shaders:
+        compile_shader_tree(shaders_inc, dst_dir / "data" / "shaders", shaders_inc, context.host.sys_platform, context.paths.workspace_dir)
+        compile_locales(proj_dir / "data" / "locale", dst_dir / "data" / "locale")
+    elif build_out.resolve() != dst_dir.resolve():
+        if (build_out / "data" / "shaders").is_dir():
+            shutil.copytree(build_out / "data" / "shaders", dst_dir / "data" / "shaders", dirs_exist_ok=True)
+        if (build_out / "data" / "locale").is_dir():
+            shutil.copytree(build_out / "data" / "locale", dst_dir / "data" / "locale", dirs_exist_ok=True)
 
     # Stage companion binaries (ass-tx, ass-tx-ui) from installs/ass-tx, prebuilts/ass-tx, or tx build dir
     tx_dir = resolve_dep_dir(context, "tx")
@@ -116,33 +130,38 @@ def _stage_desktop_runtime(context, proj_dir: Path, dst_dir: Path, *, include_de
                 shutil.copytree(src_sub, dst_sub)
 
     # Stage mods (skipping distributable=false mods in release installs, optionally staging them in dev builds)
-    arch = host_arch_subdir(context)
     for mod_name, mod_proj in context.manifest.projects.items():
         if mod_proj.type != "mod":
             continue
         if not mod_proj.distributable and not include_dev_mods:
             logger.info(f"[desktop] Skipping non-distributable mod '{mod_name}'")
             continue
-        mod_src = resolve_dep_dir(context, mod_name)
-        mod_dst = dst_dir / "data" / "mods" / get_project_dirname(mod_name)
-        if mod_src and mod_src.is_dir() and (mod_src / arch).is_dir():
+        mod_dirname = get_project_dirname(mod_name)
+        mod_src = next(
+            (c for c in (get_project_install_dir(context, mod_name), context.paths.prebuilt_dir / mod_dirname) if c.is_dir()),
+            None,
+        )
+        mod_dst = dst_dir / "data" / "mods" / mod_dirname
+        if mod_src and mod_src.is_dir():
             if mod_dst.exists():
                 shutil.rmtree(mod_dst)
             shutil.copytree(mod_src, mod_dst, symlinks=True)
+            if compile_shaders and (mod_dst / "shaders").is_dir():
+                compile_shader_tree(mod_dst / "shaders", mod_dst / "shaders", shaders_inc, context.host.sys_platform, context.paths.workspace_dir)
             logger.info(f"[desktop] Staged mod '{mod_name}' -> {mod_dst}")
         elif include_dev_mods:
             mod_ws = context.paths.workspace_dir / get_project_dirname(mod_name)
             if mod_ws.is_dir():
                 built = find_built_artifact(context, mod_ws, mod_name.replace("-", "_"), kind="shared_lib")
                 if built.is_file():
-                    copy_file_to(built, mod_dst / arch)
-                    logger.info(f"[desktop] Staged dev mod '{mod_name}' -> {mod_dst / arch}")
+                    copy_file_to(built, mod_dst)
+                    logger.info(f"[desktop] Staged dev mod '{mod_name}' -> {mod_dst}")
 
 
 def do_make(context, proj, proj_dir: Path) -> None:
     make_native_project(context, proj, proj_dir)
     # Post-build staging into build dir so the app can be launched directly during edit-run cycles
-    _stage_desktop_runtime(context, proj_dir, build_output_dir(context, proj_dir), include_dev_mods=True)
+    _stage_desktop_runtime(context, proj_dir, build_output_dir(context, proj_dir), include_dev_mods=True, compile_shaders=True)
 
 
 def do_test(context, proj, proj_dir: Path) -> None:
