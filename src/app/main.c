@@ -61,13 +61,21 @@ static bool test_load_mod(const char* base_dir, const char* explicit_mod_path, b
         return false;
     }
 
+    ass_mod_get_version_fn ver_fn = (ass_mod_get_version_fn)SDL_LoadFunction(handle, "ass_mod_get_version");
+    ass_mod_get_abi_version_fn abi_fn = (ass_mod_get_abi_version_fn)SDL_LoadFunction(handle, "ass_mod_get_abi_version");
     ass_mod_init_fn init_fn = (ass_mod_init_fn)SDL_LoadFunction(handle, "ass_mod_init");
     ass_mod_shutdown_fn shutdown_fn = (ass_mod_shutdown_fn)SDL_LoadFunction(handle, "ass_mod_shutdown");
-    if (!init_fn || !shutdown_fn) {
-        app_error("[self-test] Mod missing ass_mod_init/ass_mod_shutdown: %s", SDL_GetError());
+    if (!ver_fn || !abi_fn || !init_fn || !shutdown_fn) {
+        app_error("[self-test] Mod missing required entrypoints: %s", SDL_GetError());
         SDL_UnloadObject(handle);
         return false;
     }
+    if (abi_fn() != ASS_SDK_ABI_VERSION) {
+        app_error("[self-test] Mod ABI mismatch: got %u, expected %u", abi_fn(), ASS_SDK_ABI_VERSION);
+        SDL_UnloadObject(handle);
+        return false;
+    }
+    (void)ver_fn();
 
     uint32_t rc = init_fn(NULL, 0, mod_dir);
     shutdown_fn(NULL);
@@ -97,7 +105,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--version") == 0) {
-            printf("ass %s (sdk api %d)\n", ASS_VERSION_STRING, ASS_SDK_API_VERSION);
+            printf("ass %s (sdk abi %u)\n", ASS_VERSION_STRING, ASS_SDK_ABI_VERSION);
             return SDL_APP_SUCCESS;
         }
         if (strcmp(argv[i], "--without-gpu") == 0) {

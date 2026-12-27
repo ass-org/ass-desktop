@@ -7,6 +7,6 @@
 /third_party/
 /meta/version.h
 /VERSION
-__pycache__
+__pycache__/
 *.swp
 *~
