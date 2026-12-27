@@ -33,6 +33,7 @@ from manage_lib.builders.build_helpers import (
     find_built_artifact,
     get_project_install_dir,
     install_distro_project,
+    load_targets,
     make_native_project,
     resolve_dep_dir,
 )
@@ -41,37 +42,6 @@ from manage_lib.ass.shaders import compile_shader_tree, ensure_build_shader_comp
 from manage_lib.core.utils import get_project_dirname, run_cmd
 
 logger = logging.getLogger(__name__)
-
-TARGETS = [
-    {
-        "name": "ass-engine",
-        "kind": "shared_lib",
-        "sources": ["src/engine/engine_core.c"],
-        "include_dirs": ["meta", "../ass-sdk/include"],
-        "defines": ["ASS_ENGINE_BUILD=1"],
-        "frameworks": ["SDL3"],
-        "visibility_hidden": True,
-    },
-    {
-        "name": "ass-ui",
-        "kind": "shared_lib",
-        "sources": ["src/ui/i18n.c"],
-        "include_dirs": ["meta", "../ass-sdk/include"],
-        "defines": ["ASS_UI_BUILD=1"],
-        "frameworks": ["SDL3"],
-        "depends_on": ["ass-engine"],
-        "visibility_hidden": True,
-    },
-    {
-        "name": "ass",
-        "kind": "exe",
-        "sources": ["src/app/main.c"],
-        "include_dirs": ["meta", "../ass-sdk/include"],
-        "frameworks": ["SDL3"],
-        "depends_on": ["ass-engine", "ass-ui"],
-    },
-]
-
 
 def do_setup(context, proj, proj_dir: Path) -> None:
     ensure_build_shader_compiler(context)
@@ -82,7 +52,9 @@ def do_doctor(context, proj, proj_dir: Path) -> None:
 
 
 def do_configure(context, proj, proj_dir: Path) -> None:
-    configure_native_project(context, proj, proj_dir, TARGETS, target_enricher=prepare_ass_targets)
+    plat = context.host.sys_platform
+    targets = load_targets(proj_dir, plat) if plat in ("darwin", "win32") else []
+    configure_native_project(context, proj, proj_dir, targets, target_enricher=prepare_ass_targets)
 
 
 def _stage_desktop_runtime(

@@ -14,9 +14,7 @@
 #
 # Copyright 2026 ludolpif <ludolpif@ass-project.org> and ASS contributors.
 
-# NOTE: Meson is used exclusively for Linux builds.
-# Windows builds use MSBuild / Visual Studio (build-win/ass.sln).
-# macOS builds use native Xcode project (build-mac/ass.xcodeproj).
+# NOTE: Meson is used for Linux builds; meta/targets.toml is the single source of truth across all OSes.
 
 project(
   'ass',
@@ -30,6 +28,11 @@ if host_machine.system() != 'linux'
 endif
 
 fs = import('fs')
+_manage_py = '../ass/manage.py'
+ass_engine_sources = files(run_command('python3', _manage_py, 'targets', 'meta/targets.toml', 'ass-engine', 'linux', check: true).stdout().strip().split('\n'))
+ass_ui_sources = files(run_command('python3', _manage_py, 'targets', 'meta/targets.toml', 'ass-ui', 'linux', check: true).stdout().strip().split('\n'))
+ass_exe_sources = files(run_command('python3', _manage_py, 'targets', 'meta/targets.toml', 'ass', 'linux', check: true).stdout().strip().split('\n'))
+
 sdl3_dep = dependency('sdl3', required: true)
 if fs.is_dir('../ass-sdk/include')
   sdk_inc_path = '../ass-sdk/include'
@@ -47,7 +50,7 @@ endif
 
 ass_engine_lib = shared_library(
   'ass-engine',
-  ['src/engine/engine_core.c'],
+  ass_engine_sources,
   include_directories: project_inc,
   c_args: ['-D_GNU_SOURCE', '-DASS_ENGINE_BUILD=1'] + dev_args,
   dependencies: [sdl3_dep],
@@ -58,7 +61,7 @@ ass_engine_lib = shared_library(
 
 ass_ui_lib = shared_library(
   'ass-ui',
-  ['src/ui/i18n.c'],
+  ass_ui_sources,
   include_directories: project_inc,
   c_args: ['-D_GNU_SOURCE', '-DASS_UI_BUILD=1'] + dev_args,
   link_with: [ass_engine_lib],
@@ -70,7 +73,7 @@ ass_ui_lib = shared_library(
 
 ass_exe = executable(
   'ass',
-  ['src/app/main.c'],
+  ass_exe_sources,
   include_directories: project_inc,
   c_args: ['-D_GNU_SOURCE'] + dev_args,
   link_with: [ass_engine_lib, ass_ui_lib],

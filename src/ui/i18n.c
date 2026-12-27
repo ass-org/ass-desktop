@@ -17,7 +17,7 @@
  */
 
 #define ASS_UI_BUILD 1
-#include "ass_i18n.h"
+#include "ass/ass_i18n.h"
 
 ASS_UI_API const char* ass_i18n_gettext(const char* msgid)
 {

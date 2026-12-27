@@ -1,0 +1,32 @@
+# Shared declarative build targets for ass-desktop (minimal build-system demonstrator).
+# Consumed by meson.build (Linux) and scripts/manage_hooks.py (macOS / Windows) via load_targets().
+
+[common]
+include_dirs = [
+    "meta",
+    "../ass-sdk/include",
+]
+
+[targets.ass-engine]
+name = "ass-engine"
+kind = "shared_lib"
+sources = ["src/engine/engine_core.c"]
+defines = ["ASS_ENGINE_BUILD=1"]
+frameworks = ["SDL3"]
+visibility_hidden = true
+
+[targets.ass-ui]
+name = "ass-ui"
+kind = "shared_lib"
+sources = ["src/ui/i18n.c"]
+defines = ["ASS_UI_BUILD=1"]
+frameworks = ["SDL3"]
+depends_on = ["ass-engine"]
+visibility_hidden = true
+
+[targets.ass]
+name = "ass"
+kind = "exe"
+sources = ["src/app/main.c"]
+frameworks = ["SDL3"]
+depends_on = ["ass-engine", "ass-ui"]

@@ -17,6 +17,6 @@
  */
 
 #define ASS_ENGINE_BUILD 1
-#include "ass_log.h"
+#include "ass/ass_log.h"
 
 ASS_ENGINE_API SDL_LogPriority g_ass_log_priority = SDL_LOG_PRIORITY_INFO;

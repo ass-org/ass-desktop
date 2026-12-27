@@ -21,8 +21,8 @@
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
 #include <string.h>
-#include "ass_metadata.h"
-#include "ass_sdk.h"
+#include "ass/ass_metadata.h"
+#include "ass/ass_sdk.h"
 #include "version.h"
 
 static bool test_load_mod(const char* base_dir, const char* explicit_mod_path, bool require_mod)
